@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Belajar Membilang 11-20</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Fredoka', sans-serif; }
+    @keyframes popIn {
+      0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+      70% { transform: scale(1.15) rotate(3deg); }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes celebrate {
+      0% { transform: scale(1); }
+      25% { transform: scale(1.3) rotate(-5deg); }
+      50% { transform: scale(1.3) rotate(5deg); }
+      75% { transform: scale(1.2) rotate(-3deg); }
+      100% { transform: scale(1); }
+    }
+    @keyframes starBurst {
+      0% { opacity: 1; transform: scale(0); }
+      100% { opacity: 0; transform: scale(2); }
+    }
+    .pop-in { animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .float-anim { animation: float 2s ease-in-out infinite; }
+    .celebrate { animation: celebrate 0.6s ease-in-out; }
+    .num-btn { transition: all 0.2s ease; }
+    .num-btn:hover { transform: scale(1.1) translateY(-4px); }
+    .num-btn:active { transform: scale(0.95); }
+    .mode-btn { transition: all 0.2s ease; }
+    .mode-btn:hover { transform: translateY(-2px); }
+    .mode-btn.active { box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto" style="background: linear-gradient(135deg, #FFF9C4 0%, #FFECB3 30%, #FFE0B2 60%, #FFCCBC 100%);"><!-- Header -->
+   <div class="text-center pt-6 pb-4 px-4">
+    <h1 id="mainTitle" class="text-3xl md:text-4xl font-bold text-orange-600 drop-shadow-sm">🌈 Belajar Membilang 11-20 🌈</h1>
+    <p class="text-lg text-amber-700 mt-1 font-medium">Ayo belajar menghitung! 🎉</p>
+   </div><!-- Mode Selector -->
+   <div class="flex justify-center gap-3 px-4 pb-4 flex-wrap"><button onclick="setMode('angka')" id="modeAngka" class="mode-btn active px-5 py-2.5 rounded-full font-bold text-white shadow-md" style="background:#FF7043;"> 🔢 Angka </button> <button onclick="setMode('emoji')" id="modeEmoji" class="mode-btn px-5 py-2.5 rounded-full font-bold text-white shadow-md" style="background:#66BB6A;"> ⭐ Emoji </button> <button onclick="setMode('kata')" id="modeKata" class="mode-btn px-5 py-2.5 rounded-full font-bold text-white shadow-md" style="background:#42A5F5;"> ✏️ Kata </button>
+   </div><!-- Display Area -->
+   <div class="flex justify-center px-4 mb-4">
+    <div id="displayArea" class="w-full max-w-md bg-white rounded-3xl shadow-lg p-6 text-center min-h-[180px] flex flex-col items-center justify-center border-4 border-dashed border-amber-300">
+     <p class="text-amber-400 text-xl font-medium">👆 Pilih angka di bawah!</p>
+    </div>
+   </div><!-- Number Grid -->
+   <div class="max-w-lg mx-auto px-4 pb-8">
+    <div class="grid grid-cols-5 gap-3" id="numberGrid">
+    </div>
+   </div><!-- Audio Button -->
+   <div class="flex justify-center pb-6"><button onclick="sayNumber()" id="speakBtn" class="hidden px-6 py-3 rounded-full font-bold text-white shadow-lg text-lg" style="background: linear-gradient(135deg, #AB47BC, #7E57C2);"> 🔊 Dengarkan </button>
+   </div>
+  </div>
+  <script>
+  const numberWords = {
+    11: 'Sebelas', 12: 'Dua Belas', 13: 'Tiga Belas', 14: 'Empat Belas',
+    15: 'Lima Belas', 16: 'Enam Belas', 17: 'Tujuh Belas', 18: 'Delapan Belas',
+    19: 'Sembilan Belas', 20: 'Dua Puluh'
+  };
+
+  const emojis = ['🍎','🌟','🐱','🌻','🦋','🎈','🐶','🍀','🐠','🍭'];
+  const bgColors = ['#EF5350','#FF7043','#FFA726','#FFCA28','#66BB6A','#26A69A','#42A5F5','#5C6BC0','#AB47BC','#EC407A'];
+
+  let currentMode = 'angka';
+  let selectedNumber = null;
+  let audioCtx = null;
+
+  const defaultConfig = {
+    main_title: 'Belajar Membilang 11-20',
+    background_color: '#FFF9C4',
+    surface_color: '#FFFFFF',
+    text_color: '#E65100',
+    primary_action_color: '#FF7043',
+    secondary_action_color: '#AB47BC',
+    font_family: 'Fredoka',
+    font_size: 16
+  };
+
+  function buildGrid() {
+    const grid = document.getElementById('numberGrid');
+    grid.innerHTML = '';
+    for (let i = 11; i <= 20; i++) {
+      const idx = i - 11;
+      const btn = document.createElement('button');
+      btn.className = 'num-btn rounded-2xl p-3 text-white font-bold text-2xl shadow-md pop-in';
+      btn.style.background = bgColors[idx];
+      btn.style.animationDelay = `${idx * 0.05}s`;
+      btn.style.opacity = '0';
+      btn.textContent = i;
+      btn.onclick = () => selectNumber(i);
+      btn.id = `btn-${i}`;
+      grid.appendChild(btn);
+    }
+  }
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    const map = { angka: 'modeAngka', emoji: 'modeEmoji', kata: 'modeKata' };
+    document.getElementById(map[mode]).classList.add('active');
+    if (selectedNumber) selectNumber(selectedNumber);
+  }
+
+  function selectNumber(num) {
+    selectedNumber = num;
+    const display = document.getElementById('displayArea');
+    const idx = num - 11;
+    const color = bgColors[idx];
+
+    let content = '';
+    if (currentMode === 'angka') {
+      content = `
+        <div class="text-8xl font-bold celebrate" style="color:${color}">${num}</div>
+        <div class="text-2xl font-medium text-gray-500 mt-2">${numberWords[num]}</div>
+      `;
+    } else if (currentMode === 'emoji') {
+      const emoji = emojis[idx];
+      let emojiStr = '';
+      for (let r = 0; r < Math.ceil(num / 5); r++) {
+        const count = Math.min(5, num - r * 5);
+        emojiStr += '<div class="flex gap-1 justify-center">';
+        for (let c = 0; c < count; c++) {
+          emojiStr += `<span class="text-3xl pop-in" style="animation-delay:${(r*5+c)*0.04}s;opacity:0">${emoji}</span>`;
+        }
+        emojiStr += '</div>';
+      }
+      content = `
+        <div class="text-5xl font-bold mb-2 celebrate" style="color:${color}">${num}</div>
+        <div class="space-y-1">${emojiStr}</div>
+      `;
+    } else {
+      content = `
+        <div class="text-5xl font-bold celebrate" style="color:${color}">${num}</div>
+        <div class="text-4xl font-bold mt-3" style="color:${color}">${numberWords[num]}</div>
+        <div class="text-lg text-gray-400 mt-2 tracking-widest">${numberWords[num].toUpperCase()}</div>
+      `;
+    }
+
+    display.innerHTML = content;
+    display.style.borderColor = color;
+    document.getElementById('speakBtn').classList.remove('hidden');
+
+    // Highlight selected button
+    for (let i = 11; i <= 20; i++) {
+      const b = document.getElementById(`btn-${i}`);
+      if (b) {
+        b.style.outline = i === num ? '4px solid #333' : 'none';
+        b.style.outlineOffset = '2px';
+      }
+    }
+
+    playTone(num);
+  }
+
+  function playTone(num) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.frequency.value = 300 + (num - 11) * 40;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.3);
+  }
+
+  function sayNumber() {
+    if (!selectedNumber) return;
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(numberWords[selectedNumber]);
+      u.lang = 'id-ID';
+      u.rate = 0.8;
+      speechSynthesis.speak(u);
+    }
+  }
+
+  buildGrid();
+
+  // Element SDK
+  window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async (config) => {
+      const title = config.main_title || defaultConfig.main_title;
+      document.getElementById('mainTitle').textContent = `🌈 ${title} 🌈`;
+    },
+    mapToCapabilities: (config) => ({
+      recolorables: [
+        { get: () => config.background_color || defaultConfig.background_color, set: v => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }},
+        { get: () => config.surface_color || defaultConfig.surface_color, set: v => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }},
+        { get: () => config.text_color || defaultConfig.text_color, set: v => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }},
+        { get: () => config.primary_action_color || defaultConfig.primary_action_color, set: v => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); }},
+        { get: () => config.secondary_action_color || defaultConfig.secondary_action_color, set: v => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); }}
+      ],
+      borderables: [],
+      fontEditable: {
+        get: () => config.font_family || defaultConfig.font_family,
+        set: v => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+      },
+      fontSizeable: {
+        get: () => config.font_size || defaultConfig.font_size,
+        set: v => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+      }
+    }),
+    mapToEditPanelValues: (config) => new Map([
+      ['main_title', config.main_title || defaultConfig.main_title]
+    ])
+  });
+
+  lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ec6fc96004ca136',t:'MTc3NjIxNDU0Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
